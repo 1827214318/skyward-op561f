@@ -12,11 +12,15 @@ This is an unofficial modified version for OPPO PHV110 / OP561F, derived from th
 
 这是面向 OPPO PHV110 / OP561F、派生自一加 Ace 竞速版（PGZ110 / qqcandy）适配的非官方修改版，不是原作者或设备厂商发布的版本。保留已有上游版权声明与继承的 Git 历史。根 LICENSE 为未经改动的 GPLv3 正文，Cargo 工作区声明为 GPL-3.0-or-later；本适配不对 GPL 源码附加额外限制。
 
-## OP561F source update / OP561F 源码更新 — 2026-12-06
+## OP561F source update / OP561F 源码更新 — 2026-12-06（目录版）
 
-This repository continues the inherited PGZ110 port for OPPO PHV110 / OP561F. The pending OP561F device configuration and Binder fixes were reviewed against existing recovery logs and stock library disassembly: select the verified SYST Parcel header, mount existing persist storage before secure-service startup, and distinguish remote TF_STATUS_CODE replies from kernel errors. Added an OP561F status report and entry points in both READMEs. Binder/config host tests (72) and an Android-target compile check passed; no new image build, flashing or post-fix device validation is claimed. The older PGZ110 notices below remain as provenance for inherited code and tools.
+Added the eight official PHV110 ColorOS 15.0.0 full-package entries to the in-recovery OTA catalogue (official CDN URLs only, with source mapping and HTTP-verification notes in `docs/PHV110-OTA.md`), replaced the inherited PGZ110/PGJM10 catalogue, disabled the mobile-porter's PHV110 prepare/flash paths pending a real adaptation, and added a reproducible aarch64 build path: `tools/build_android_phone.sh`, `tools/clang_android_phone.sh` and `tools/fetch_android_runtimes.py` (runtimes pinned to an AOSP commit and verified by size, SHA-256 and Git blob). Documentation: `docs/BUILD-PHV110.md`.
 
-本仓库在既有 PGZ110 适配基础上继续 OPPO PHV110 / OP561F 移植。对照现存 Recovery 日志与原厂库反汇编审核并接续设备配置和 Binder 修复：选择经核对的 SYST Parcel 头，在安全服务启动前挂载既有 persist，区分远端 TF_STATUS_CODE 与内核错误。补充 OP561F 状态说明及中英文首页入口。Binder / 配置主机测试共 72 项及 Android 目标编译检查通过；未宣称本次已构建新镜像、刷写或完成修复后真机验证。下文保留的 PGZ110 声明记录既有代码与工具来源。
+本仓库在既有 PGZ110 适配基础上继续 OPPO PHV110 / OP561F 移植。对照现存 Recovery 日志与原厂库反汇编审核并接续设备配置和 Binder 修复：选择经核对的 SYST Parcel 头，在安全服务启动前挂载既有 persist，区分远端 TF_STATUS_CODE 与内核错误。补充 OP561F 状态说明及中英文首页入口。Binder / 配置主机测试共 72 项及 Android 目标编译检查通过。
+
+**2026-12-06 目录版：** 向 Recovery 内置 OTA 目录加入 8 个 PHV110 ColorOS 15.0.0 官方全量包条目（仅官方 CDN 直链，来源映射与 HTTP 核验见 `docs/PHV110-OTA.md`），移除继承的 PGZ110/PGJM10 目录，停用手机端移植工具的 PHV110 准备/刷写入口，并新增可复现的 aarch64 构建路径（`tools/build_android_phone.sh`、`tools/clang_android_phone.sh`、`tools/fetch_android_runtimes.py`，运行库固定到 AOSP 提交并按大小、SHA-256、Git blob 校验）。说明见 `docs/BUILD-PHV110.md`。
+
+该版本完成 Android arm64 release 完整构建、6 项 OTA 测试通过，并写入 A 槽后完整回读一致；**启动、触摸、解密、Wi-Fi 与 OTA 安装仍未真机验证**，仓库不附带原厂固件、分区备份或 Recovery 日志。下文保留的 PGZ110 声明记录既有代码与工具来源。
 
 ## Modification notice / 修改声明 — 2026-11-16
 

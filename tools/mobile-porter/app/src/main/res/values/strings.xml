@@ -2,19 +2,18 @@
 <resources>
     <string name="app_name">Skyward Recovery 移植</string>
     <string name="heading">手机端 Recovery 移植</string>
-    <string name="introduction">内置 Fix50 · 1600 资源。离线重打包，准备阶段不写分区。</string>
+    <string name="introduction">OPPO Reno10 Pro · PHV110。手机端移植暂未适配，请使用本仓库 OP561F 专用镜像。</string>
     <string name="prepare_title">准备移植镜像</string>
     <string name="author">作者：山轮料叉</string>
-    <string name="choose_model">选择本机型号</string>
-    <string name="pgz110">一加 Ace 竞速版 · PGZ110</string>
-    <string name="pgjm10">OPPO K10 国行 · PGJM10</string>
-    <string name="prepare">申请 Root 并准备</string>
+    <string name="choose_model">目标机型</string>
+    <string name="phv110">OPPO Reno10 Pro · PHV110 / OP561F</string>
+    <string name="prepare">手机端准备暂不可用</string>
     <string name="flash">确认刷入当前槽</string>
     <string name="export_vendor">导出 vendor_boot 备份</string>
     <string name="export_vbmeta">导出 vbmeta 备份</string>
     <string name="details">准备结果</string>
     <string name="logs">操作日志</string>
-    <string name="idle">选择机型后点「申请 Root 并准备」。</string>
+    <string name="idle">内置 donor 与移植助手尚未适配 PHV110，准备和刷入已停用。请使用本仓库 OP561F 专用镜像。</string>
     <string name="preparing">正在等待 Root 授权或准备镜像…</string>
     <string name="ready">重打包完成，尚未写入分区。请先把两份原始备份分别导出，再确认刷入。</string>
     <string name="flashing">正在写入。请勿重启、切换槽或结束应用。</string>

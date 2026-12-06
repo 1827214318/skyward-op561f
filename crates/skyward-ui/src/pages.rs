@@ -970,8 +970,7 @@ pub fn install(cx: &Ctx) -> Frame {
 
 fn ota_model_name(l: Lang, model: &str) -> &str {
     match model {
-        "PGZ110" => l.pick(["一加 Ace 竞速版", "一加 Ace 競速版", "OnePlus Ace Racing Edition"]),
-        "PGJM10" => l.pick(["OPPO K10 国行", "OPPO K10 中國版", "OPPO K10 (China)"]),
+        "PHV110" => l.pick(["OPPO Reno10 Pro", "OPPO Reno10 Pro", "OPPO Reno10 Pro"]),
         other => other,
     }
 }
@@ -1001,6 +1000,13 @@ fn ota_catalogue(cx: &Ctx, screen: Screen) -> Frame {
         Screen::OtaGenerations(model) => {
             if let Some(group) = GROUPS.get(model) {
                 y = widgets::section_first(&mut c, t, f, top, group.model);
+                if group.generations.is_empty() {
+                    note = Some(l.pick([
+                        "暂无可下载固件，等待添加 PHV110 官方完整 OTA 包链接。",
+                        "暫無可下載韌體，等待加入 PHV110 官方完整 OTA 套件連結。",
+                        "No firmware available yet. PHV110 official full OTA package links have not been added.",
+                    ]));
+                }
                 for (generation, label) in generation_labels.iter().enumerate() {
                     rows.push(Row::new(label).icon(BLUE, Icon::Layers));
                     actions.push(Action::Open(Screen::OtaVersions(model, generation)));
@@ -4201,8 +4207,9 @@ mod tests {
 
     #[test]
     fn ota_catalogue_names_match_the_supplied_codes() {
-        assert_eq!(ota_model_name(Lang::Hans, "PGZ110"), "一加 Ace 竞速版");
-        assert_eq!(ota_model_name(Lang::Hans, "PGJM10"), "OPPO K10 国行");
+        for lang in [Lang::Hans, Lang::Hant, Lang::En] {
+            assert_eq!(ota_model_name(lang, "PHV110"), "OPPO Reno10 Pro");
+        }
     }
 
     #[test]

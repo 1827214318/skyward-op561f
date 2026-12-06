@@ -20,8 +20,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -31,7 +29,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
-/** Offline UI. Only the explicit destructive dialog can call Porter.flash. */
+/** PHV110 status UI; inherited preparation and flashing remain disabled. */
 public final class MainActivity extends Activity {
     private static final int SAVE_BACKUP = 11;
     private static final int TEXT = 0xFF211934;
@@ -41,11 +39,7 @@ public final class MainActivity extends Activity {
     private static final int CARD = Color.WHITE;
     private static final int LINE = 0xFFE6E0EF;
     private static final int TINT = 0xFFF1EBFF;
-    private static final String PGZ110 = "PGZ110";
-    private static final String PGJM10 = "PGJM10";
     private Session session;
-    private RadioButton acerace;
-    private RadioButton k10;
     private Button prepare;
     private Button flash;
     private Button exportVendor;
@@ -122,23 +116,7 @@ public final class MainActivity extends Activity {
         LinearLayout options = card();
         add(content, options, 16);
         add(options, step("01", R.string.choose_model), 0);
-        RadioGroup modelGroup = new RadioGroup(this);
-        modelGroup.setOrientation(RadioGroup.VERTICAL);
-        acerace = choice(R.string.pgz110);
-        k10 = choice(R.string.pgjm10);
-        modelGroup.addView(acerace);
-        modelGroup.addView(k10);
-        if (session.model != null) modelGroup.check(PGJM10.equals(session.model) ? k10.getId() : acerace.getId());
-        modelGroup.setOnCheckedChangeListener((group, id) -> {
-            String value = id == k10.getId() ? PGJM10 : PGZ110;
-            if (!session.blocked() && !value.equals(session.model)) {
-                session.model = value;
-                session.flashAllowed = false;
-                if (session.statusId != R.string.flash_failed) session.setStatus(R.string.idle, null);
-                else session.changed();
-            }
-        });
-        add(options, modelGroup, 10);
+        add(options, text(getString(R.string.phv110), 15, TEXT), 10);
         LinearLayout preparation = card();
         add(content, preparation, 12);
         add(preparation, step("02", R.string.prepare_title), 0);
@@ -190,9 +168,8 @@ public final class MainActivity extends Activity {
         status.setText(session.statusArg == null ? getString(session.statusId)
                 : getString(session.statusId, session.statusArg));
         progress.setVisibility(session.busy ? View.VISIBLE : View.GONE);
-        acerace.setEnabled(!blocked);
-        k10.setEnabled(!blocked);
-        prepare.setEnabled(!blocked && session.model != null);
+        // The inherited donor/helper has no PHV110 preparation profile.
+        prepare.setEnabled(false);
         Porter.Prepared p = session.prepared;
         resultCard.setVisibility(p == null ? View.GONE : View.VISIBLE);
         if (p != null) {
@@ -312,24 +289,6 @@ public final class MainActivity extends Activity {
         return d;
     }
 
-    private RadioButton choice(int title) {
-        RadioButton radio = new RadioButton(this);
-        radio.setId(View.generateViewId());
-        radio.setText(title);
-        radio.setTextColor(TEXT);
-        radio.setTextSize(15);
-        radio.setMinHeight(dp(56));
-        StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_checked}, shape(TINT, 0xFFC5B7F4, 14));
-        states.addState(new int[]{}, shape(0xFFFAF8FD, LINE, 14));
-        radio.setBackground(new RippleDrawable(ColorStateList.valueOf(0x206146C5), states, null));
-        radio.setPadding(dp(12), dp(6), dp(12), dp(6));
-        RadioGroup.LayoutParams params = new RadioGroup.LayoutParams(-1, -2);
-        params.topMargin = dp(6);
-        radio.setLayoutParams(params);
-        return radio;
-    }
-
     private Button button(int title) { return button(title, TINT, ACCENT, LINE); }
 
     private Button button(int title, int fill, int ink, int border) {
@@ -371,7 +330,6 @@ public final class MainActivity extends Activity {
         private File pendingExport;
         private Uri vendorDocument;
         private Uri vbmetaDocument;
-        private String model;
         private int statusId = R.string.idle;
         private String statusArg;
         private boolean busy;
@@ -384,8 +342,8 @@ public final class MainActivity extends Activity {
         void changed() { if (view != null) view.render(); }
         boolean blocked() { return busy || pendingExport != null; }
         boolean canFlash(Porter.Prepared p) {
-            return p != null && prepared == p && flashAllowed && !blocked()
-                    && vendorDocument != null && vbmetaDocument != null;
+            // Never expose inherited candidates as PHV110-compatible output.
+            return false;
         }
 
         void setStatus(int id, String detail) {
@@ -410,25 +368,10 @@ public final class MainActivity extends Activity {
 
         void prepare() {
             if (blocked()) return;
-            String chosen = model;
-            busy = true;
+            prepared = null;
+            porter = null;
             flashAllowed = false;
-            messages.setLength(0);
-            setStatus(R.string.preparing, null);
-            start("skyward-prepare", R.string.prepare_failed, () -> {
-                Porter backend = new Porter(context);
-                Porter.Prepared candidate = backend.prepare(chosen, this::note);
-                if (candidate == null) throw new IOException("No prepared output");
-                ui.post(() -> {
-                    porter = backend;
-                    prepared = candidate;
-                    vendorDocument = null;
-                    vbmetaDocument = null;
-                    busy = false;
-                    flashAllowed = true;
-                    setStatus(R.string.ready, null);
-                });
-            });
+            setStatus(R.string.idle, null);
         }
 
         void flash(Porter.Prepared p) {

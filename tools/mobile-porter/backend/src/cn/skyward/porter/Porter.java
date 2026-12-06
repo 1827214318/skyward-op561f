@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** The root bridge is restricted to the current slot's vendor_boot and top-level vbmeta. */
+/** Inherited root bridge; PHV110 preparation and flashing are not adapted or enabled. */
 public final class Porter {
     private static final long VENDOR_BYTES = 64L << 20, AVB_BYTES = 8L << 20;
     private static final String[] ASSETS = {"system/bin/recovery", "skyward/device.toml",
@@ -41,11 +41,17 @@ public final class Porter {
     private record Target(String label, String node, long bytes) {}
     private record State(String model, String slot, String fingerprint, String bootId, Target vendor, Target avb) {}
 
+    private static void requireAdaptedProfile(String model) throws IOException {
+        if (!"PHV110".equals(model)) {
+            throw new IOException("本工具仅展示 OPPO Reno10 Pro PHV110；该移植入口尚未启用。");
+        }
+        throw new IOException("PHV110 的内置 donor 与移植助手尚未适配，准备和刷入已停用。请使用本仓库 OP561F 专用镜像。");
+    }
+
     public synchronized Prepared prepare(String model, Consumer<String> log) throws Exception {
+        // Reject before Root detection, permission requests or file/partition I/O.
+        requireAdaptedProfile(model);
         current = null;
-        // The device model is not judged: any phone this package can be
-        // prepared for is accepted, and the slot/partition checks below are
-        // what actually guard the write.
         log.accept("检测到的 Root 管理器：" + rootManagers());
         log.accept("正在请求 Root 权限并核对当前槽位…");
         Log.i("SkywardPorter", "prepare: model=" + model + " su=" + su() + " root=" + rootManagers());
@@ -82,6 +88,8 @@ public final class Porter {
     }
 
     public synchronized void flash(Prepared p, Consumer<String> log) throws Exception {
+        // Also reject stale/direct calls before any device or file inspection.
+        requireAdaptedProfile(p == null ? null : p.model);
         if (p == null || current != p) throw new IOException("请先重新准备镜像");
         current = null;
         State expected = new State(p.model,p.slot,p.fingerprint,p.bootId,p.vendor,p.avb);
@@ -118,11 +126,7 @@ public final class Porter {
                 + "getprop ro.boot.slot_suffix; getprop ro.build.fingerprint; cat /proc/sys/kernel/random/boot_id");
         String[] a = version.split("\\R",-1);
         if (a.length != 5 || a[3].isEmpty() || !a[4].matches("[0-9a-f-]{36}")) throw new IOException("无法确认手机身份与启动状态");
-        boolean acerace = a[0].equals("PGZ110") || a[1].equals("PGZ110") || a[1].equals("OP5911") || a[1].equals("acerace");
-        boolean k10 = a[0].equals("PGJM10") || a[1].equals("PGJM10");
-        // Reported for the log only; no model is refused.
-        Log.i("SkywardPorter", "inspect: model=" + a[0] + " device=" + a[1]
-            + " family=" + (acerace ? "PGZ110" : k10 ? "PGJM10" : "other"));
+        Log.i("SkywardPorter", "inspect: model=" + a[0] + " device=" + a[1]);
         String slot = a[2];
         if (!slot.equals("_a") && !slot.equals("_b")) throw new IOException("无法确认活动槽");
         Target vendor = target("vendor_boot"+slot,VENDOR_BYTES), avb = target("vbmeta"+slot,AVB_BYTES);

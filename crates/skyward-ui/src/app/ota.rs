@@ -157,13 +157,32 @@ mod tests {
     }
 
     #[test]
-    fn download_selection_without_open_data_requests_decryption() {
+    fn phv110_catalogue_requires_open_storage_before_downloading() {
         let (f, i) = (fonts(), info());
-        let mut app = opened(Screen::Install, &f, &i);
-        app.act(Action::Open(Screen::OtaVersions(0, 0)), 0);
-        let effects = app.act(Action::SelectOta(0), 0);
-        assert_eq!(app.screen(), Screen::Decrypt);
-        assert!(!effects.iter().any(|effect| matches!(effect, Effect::DownloadOta { .. })));
-        assert!(app.state.ota_download.is_none());
+        for data_open in [false, true] {
+            let mut app = opened(Screen::Install, &f, &i);
+            if data_open { app.data_waiting(None); }
+            assert!(tap(&mut app, &f, &i, Action::Open(Screen::OtaModels)).is_empty());
+            let frame = app.frame(&f, &i);
+            assert_eq!(frame.hits.iter().filter(|hit| matches!(hit.action, Action::Open(Screen::OtaGenerations(_)))).count(), 1);
+            assert!(tap(&mut app, &f, &i, Action::Open(Screen::OtaGenerations(0))).is_empty());
+            let frame = app.frame(&f, &i);
+            assert!(frame.hits.iter().any(|hit| hit.action == Action::Open(Screen::OtaVersions(0, 0))));
+            assert!(tap(&mut app, &f, &i, Action::Open(Screen::OtaVersions(0, 0))).is_empty());
+            let frame = app.frame(&f, &i);
+            assert!(frame.hits.iter().any(|hit| hit.action == Action::SelectOta(0)));
+            assert!(app.act(Action::SelectOta(usize::MAX), 0).is_empty());
+            assert!(app.state.ota_download.is_none());
+            let effects = app.act(Action::SelectOta(0), 0);
+            if data_open {
+                assert_eq!(effects, vec![Effect::DownloadOta { model: 0, generation: 0, package: 0 }]);
+                assert_eq!(app.screen(), Screen::OtaDownload);
+                assert!(app.state.ota_download.is_some());
+            } else {
+                assert!(!effects.iter().any(|effect| matches!(effect, Effect::DownloadOta { .. })));
+                assert_eq!(app.screen(), Screen::Decrypt);
+                assert!(app.state.ota_download.is_none());
+            }
+        }
     }
 }
