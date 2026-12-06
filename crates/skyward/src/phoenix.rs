@@ -30,7 +30,9 @@ pub fn ready_command(current: Option<&str>) -> Result<ReadyCommand> {
 
 #[cfg(target_os = "android")]
 pub fn acknowledge_ui_ready(cfg: &skyward_config::DeviceConfig) -> Result<bool> {
-    if cfg.device.codename != "OP5911" || cfg.device.recovery_partition != skyward_config::RecoveryPartition::VendorBoot {
+    if !skyward_config::VendorBootFeature::PhoenixAck
+        .audited_for(&cfg.device.codename, cfg.device.recovery_partition)
+    {
         return Ok(true);
     }
     if skyward_sys::prop("init.svc.phoenix_recovery").as_deref() != Some("running") {

@@ -19,10 +19,9 @@ const PRELOAD: &str = "my_preload.img";
 pub fn run(cfg: &skyward_config::DeviceConfig, package: &Path, selected: &Path,
     disable_avb: bool, cancelled: &dyn Fn() -> bool, first_write: &dyn Fn()) -> Result<()> {
     use anyhow::ensure;
-    use skyward_config::RecoveryPartition;
-    ensure!(cfg.device.codename == "OP5911"
-        && cfg.device.recovery_partition == RecoveryPartition::VendorBoot,
-        "single-A restore is only supported on PGZ110 vendor_boot Recovery");
+    ensure!(skyward_config::VendorBootFeature::FactoryRestore
+            .audited_for(&cfg.device.codename, cfg.device.recovery_partition),
+        "single-A restore is only supported on an audited vendor_boot Recovery");
     ensure!(disable_avb, "this restore retains Skyward; enable the install page's AVB-off option before confirming");
     let device_state = skyward_sys::prop("ro.boot.vbmeta.device_state");
     let flash_locked = skyward_sys::prop("ro.boot.flash.locked");

@@ -1,7 +1,7 @@
 //! PGZ110 fastboot's stock HIDL/BootControl chain. The normal recovery uses
 //! installed services; never allow both owners to compete for hwbinder.
 use anyhow::{ensure, Result};
-use skyward_config::{DeviceConfig, RecoveryPartition};
+use skyward_config::DeviceConfig;
 
 #[cfg(any(target_os = "android", test))]
 fn stock_service_idle(state: Option<&str>, has_process: bool) -> bool {
@@ -42,7 +42,10 @@ enum Step { RejectInstalled, StartDirectory, WaitDirectory, StartBoot, WaitBoot,
 const START: &[Step] = &[Step::RejectInstalled, Step::StartDirectory, Step::WaitDirectory, Step::StartBoot, Step::WaitBoot];
 const STOP: &[Step] = &[Step::CheckFastbootStopped, Step::StopBoot, Step::WaitBootStopped, Step::StopDirectory, Step::WaitDirectoryStopped];
 
-fn applies(cfg: &DeviceConfig) -> bool { cfg.device.codename == "OP5911" && cfg.device.recovery_partition == RecoveryPartition::VendorBoot }
+fn applies(cfg: &DeviceConfig) -> bool {
+    skyward_config::VendorBootFeature::BootServices
+        .audited_for(&cfg.device.codename, cfg.device.recovery_partition)
+}
 fn sequence(steps: &[Step], mut run: impl FnMut(Step) -> Result<()>) -> Result<()> { for &step in steps { run(step)?; } Ok(()) }
 
 #[cfg(target_os = "android")]
@@ -489,5 +492,8 @@ mod tests {
             assert!(!applies(&DeviceConfig::parse(text).unwrap()));
         }
         assert!(applies(&DeviceConfig::parse("[device]\ncodename='OP5911'\nrecovery_partition='vendor_boot'\n").unwrap()));
+        // PHV110 shares the audited stock init.rc template, so the same handover applies.
+        assert!(applies(&DeviceConfig::parse("[device]\ncodename='OP561F'\nrecovery_partition='vendor_boot'\n").unwrap()));
+        assert!(!applies(&DeviceConfig::parse("[device]\ncodename='OP561F'\n").unwrap()));
     }
 }

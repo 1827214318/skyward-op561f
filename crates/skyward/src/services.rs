@@ -817,8 +817,9 @@ pub fn retire_for_lp_handoff() -> Result<()> {
     }
 
     let config = skyward_config::DeviceConfig::load(Path::new("/").join(skyward_config::ramdisk::CONFIG))?;
-    ensure!(config.device.codename == "OP5911" && config.device.recovery_partition == skyward_config::RecoveryPartition::VendorBoot,
-        "LP service handoff requires the PGZ110 vendor_boot Recovery");
+    ensure!(skyward_config::VendorBootFeature::LpHandoff
+            .audited_for(&config.device.codename, config.device.recovery_partition),
+        "LP service handoff requires an audited vendor_boot Recovery");
     // Read-only prevalidation of both owners before issuing any ctl.stop.
     let originals = [
         Original::inspect("healthd", "/system/bin/android.hardware.health@2.1-service")?,

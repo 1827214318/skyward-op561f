@@ -169,7 +169,8 @@ pub struct Plan {
 /// only as one the system makes afresh as it starts, unless `reformat`
 /// names the filesystem the system asked for it to be made as here.
 pub(crate) fn preserves_oem_cache(cfg: &skyward_config::DeviceConfig) -> bool {
-    cfg.device.codename == "OP5911" && cfg.device.recovery_partition == skyward_config::RecoveryPartition::VendorBoot
+    skyward_config::VendorBootFeature::OemCachePreserve
+        .audited_for(&cfg.device.codename, cfg.device.recovery_partition)
 }
 
 pub fn factory_reset(reformat: Option<String>) -> Result<Plan, Stop> {

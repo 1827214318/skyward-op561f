@@ -912,7 +912,9 @@ fn detach(services: Vec<Service>) -> Detach {
         let mounted = skyward_vab::mounted_partitions(slot)?;
         let mut busy = services::pin(&services, &mounted)?;
         let cfg = DeviceConfig::load(Path::new("/").join(skyward_config::ramdisk::CONFIG))?;
-        if cfg.device.codename == "OP5911" && cfg.device.recovery_partition == skyward_config::RecoveryPartition::VendorBoot {
+        if skyward_config::VendorBootFeature::InitOwnedPins
+            .audited_for(&cfg.device.codename, cfg.device.recovery_partition)
+        {
             for point in services::pin_init_owned(&mounted)? {
                 if !busy.contains(&point) { busy.push(point); }
             }

@@ -361,6 +361,44 @@ impl RecoveryPartition {
     }
 }
 
+/// The vendor_boot Recovery behaviours that are audited per phone, so that one
+/// port never inherits another phone's plumbing merely because the codename
+/// check used to be a single string.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VendorBootFeature {
+    /// Handing the boot HAL and hwservicemanager over to the installed system.
+    BootServices,
+    /// Acknowledging phoenix_recovery once the first real frame is drawn.
+    PhoenixAck,
+    /// Keeping the Oplus OEM cache partition across a factory reset.
+    OemCachePreserve,
+    /// Pinning init-owned mount points before releasing partitions.
+    InitOwnedPins,
+    /// LP service handoff for healthd and vndservicemanager.
+    LpHandoff,
+    /// Single-A factory restore.
+    FactoryRestore,
+}
+
+impl VendorBootFeature {
+    /// Whether this codename has evidence for the behaviour, in a vendor_boot
+    /// Recovery context. A behaviour that a port was not audited for stays off.
+    pub fn audited_for(self, codename: &str, partition: RecoveryPartition) -> bool {
+        if partition != RecoveryPartition::VendorBoot {
+            return false;
+        }
+        match (self, codename) {
+            // PGZ110: every behaviour was audited on the original port.
+            (_, "OP5911") => true,
+            // OPPO PHV110: the stock init.rc template hash and the Oplus OEM
+            // cache partition were read from the phone. LP handoff, single-A
+            // restore and the installed-manifest display were not audited.
+            (Self::BootServices | Self::PhoenixAck | Self::OemCachePreserve | Self::InitOwnedPins, "OP561F") => true,
+            _ => false,
+        }
+    }
+}
+
 /// The running recovery's layout, or the legacy default outside Skyward.
 /// Config errors inside recovery fail closed; callers must propagate them.
 pub fn running_recovery_partition() -> Result<RecoveryPartition> {
@@ -1256,6 +1294,23 @@ mod tests {
         assert!(!report.uses(Path::new("/vendor")));
         let nezha = DeviceConfig::parse(include_str!("../../../devices/nezha.toml")).unwrap();
         assert!(nezha.services[0].uses(Path::new("/vendor")), "its shell and its libraries are the vendor partition's");
+    }
+
+    #[test]
+    fn vendor_boot_features_are_audited_per_device() {
+        use RecoveryPartition::{Recovery, VendorBoot};
+        use VendorBootFeature::*;
+        for feature in [BootServices, PhoenixAck, OemCachePreserve, InitOwnedPins, LpHandoff, FactoryRestore] {
+            assert!(feature.audited_for("OP5911", VendorBoot));
+            assert!(!feature.audited_for("OP5911", Recovery), "a standalone recovery is never a vendor_boot context");
+            assert!(!feature.audited_for("ishtar", VendorBoot));
+        }
+        for feature in [BootServices, PhoenixAck, OemCachePreserve, InitOwnedPins] {
+            assert!(feature.audited_for("OP561F", VendorBoot));
+        }
+        assert!(!LpHandoff.audited_for("OP561F", VendorBoot), "LP handoff was not audited on PHV110");
+        assert!(!FactoryRestore.audited_for("OP561F", VendorBoot), "PHV110 is A/B, so single-A restore must stay off");
+        assert!(!BootServices.audited_for("OP561F", Recovery));
     }
 
     #[test]

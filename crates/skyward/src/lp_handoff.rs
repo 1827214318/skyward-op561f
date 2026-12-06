@@ -7,7 +7,8 @@ const CLAIM: &str = "/skyward/run/lp-handoff.claimed";
 const REPORT: &str = "/skyward/run/lp-maintenance.txt";
 
 pub fn applies(cfg: &skyward_config::DeviceConfig) -> bool {
-    cfg.device.codename == "OP5911" && cfg.device.recovery_partition == skyward_config::RecoveryPartition::VendorBoot
+    skyward_config::VendorBootFeature::LpHandoff
+        .audited_for(&cfg.device.codename, cfg.device.recovery_partition)
 }
 
 fn token() -> Result<String> {
