@@ -61,7 +61,7 @@ cargo test --locked -p skyward-binder -p skyward-config --lib
 cargo test --locked -p skyward-ui --lib ota
 ```
 
-校验时从提交后的源码创建新 checkout，并使用新的 `CARGO_TARGET_DIR`，不复用旧的目标文件。Cargo 下载缓存和已校验的 NDK/sysroot 可复用；这与复用编译输出不同。上传结果在独立的验证记录中给出提交号、构建结果和输出哈希。
+校验时从提交后的源码创建新 checkout，并使用新的 `CARGO_TARGET_DIR`，不复用旧的目标文件。Cargo 下载缓存和已校验的 NDK/sysroot 可复用；这与复用编译输出不同。本轮已完成 Android release 干净重编译、78 项主机测试和 64 MiB 镜像打包，提交号与输出哈希见 [2026-12-06 验证记录](BUILD-VERIFICATION-20261206.md)。
 
 ## 打包 PHV110 的 vendor_boot（不刷入）
 

@@ -111,7 +111,7 @@ Packaging example only, not a flashing guide or a release guarantee. `--allow-un
 
 ### Building the Android porter
 
-[`tools/mobile-porter/README.zh-CN.md`](tools/mobile-porter/README.zh-CN.md) describes the APK build (`tools/mobile-porter/build_apk.ps1` and `build_native.sh`) and the donor extraction step. The APK is development tooling, not a store-ready app.
+[`tools/mobile-porter/README.zh-CN.md`](tools/mobile-porter/README.zh-CN.md) explains the disabled PHV110 preparation/flashing entry and its adaptation boundaries. Use the OP561F-specific source build and packaging instructions linked above.
 
 ## Upstream, modifications and licensing
 

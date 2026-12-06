@@ -111,7 +111,7 @@ python3 tools/vendor_boot.py build \
 
 ### 构建手机端移植工具
 
-[`tools/mobile-porter/README.zh-CN.md`](tools/mobile-porter/README.zh-CN.md) 说明了 APK 构建（`tools/mobile-porter/build_apk.ps1` 与 `build_native.sh`）及 donor 提取步骤。该 APK 属于开发工具，不是可直接上架的应用。
+[`tools/mobile-porter/README.zh-CN.md`](tools/mobile-porter/README.zh-CN.md) 说明 PHV110 准备与刷入入口的停用状态及适配边界。请使用上方链接中的 OP561F 专用源码构建与打包步骤。
 
 ## 上游、修改与许可证
 
