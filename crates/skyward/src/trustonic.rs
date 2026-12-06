@@ -30,7 +30,15 @@ fn plan(config: &Trustonic, vndk: Option<&Path>) -> Result<Plan> {
         libraries.push(path.to_path_buf());
     }
     ensure!(libraries.iter().all(|p| p.is_absolute() && p.components().all(|c| matches!(c, std::path::Component::RootDir | std::path::Component::Normal(_)))), "Trustonic library directories must be plain absolute paths");
-    Ok(Plan { args: vec!["--P1".into(), "/mnt/vendor/persist/mcRegistry".into()], libraries })
+    // The researched default names the existing registry and nothing else. A
+    // phone whose stock daemon is started with registry blobs names them in its
+    // configuration, and the same fail-closed checks apply to those arguments.
+    let args = if config.args.is_empty() {
+        vec!["--P1".to_string(), skyward_config::TRUSTONIC_REGISTRY.to_string()]
+    } else {
+        config.args.clone()
+    };
+    Ok(Plan { args, libraries })
 }
 
 /// Check every existing path component without following symlinks. The store

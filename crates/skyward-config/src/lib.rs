@@ -91,15 +91,25 @@ pub struct DeviceConfig {
 }
 
 /// A deliberately narrow, opt-in Trustonic startup profile. No arbitrary
-/// arguments: the daemon path, P1 store and required HAL binaries are fixed to
-/// the researched PGZ110 ABI. Unknown options fail rather than being ignored.
+/// arguments: the daemon path and required HAL binaries are fixed to the
+/// researched PGZ110 ABI, while the daemon's own arguments may be named per
+/// phone. Reformat options and unknown fields fail rather than being ignored.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Trustonic {
     pub allow_persistent_writes: bool,
     #[serde(default)]
     pub libraries: Vec<String>,
+    /// Arguments for the daemon, as the phone's own init gives them. Empty
+    /// keeps the researched default of `--P1 <registry>` alone; a phone whose
+    /// stock daemon is started with registry blobs names them here. Reformat
+    /// options are refused: this port never rebuilds the secure store.
+    #[serde(default)]
+    pub args: Vec<String>,
 }
+
+/// The registry directory the daemon's `--P1` names, on every audited phone.
+pub const TRUSTONIC_REGISTRY: &str = "/mnt/vendor/persist/mcRegistry";
 
 /// The stock build a recovery is made on: the phone maker's full update
 /// package of it, whose recovery partition the recovery is built on top
@@ -703,6 +713,11 @@ impl DeviceConfig {
                 let path = Path::new(library);
                 ensure!(path.is_absolute() && path.components().all(|c| matches!(c, std::path::Component::RootDir | std::path::Component::Normal(_))), "[trustonic] libraries: {library} is not a plain absolute directory");
             }
+            if !trustonic.args.is_empty() {
+                ensure!(trustonic.args.iter().all(|a| !a.is_empty() && !a.contains('\0')), "[trustonic] args: every argument must be a non-empty string");
+                ensure!(!trustonic.args.iter().any(|a| a == "--sfs-reformat" || a.starts_with("--sfs-format")), "[trustonic] args: reformatting the secure store is refused");
+                ensure!(trustonic.args.iter().any(|a| a == TRUSTONIC_REGISTRY), "[trustonic] args: the existing {TRUSTONIC_REGISTRY} directory must be named");
+            }
         }
         for log in &cfg.wipe.logs {
             let path = Path::new(log);
@@ -1297,6 +1312,18 @@ mod tests {
     }
 
     #[test]
+    fn trustonic_arguments_are_opt_in_and_never_reformat() {
+        let base = "[device]\ncodename='OP561F'\nrecovery_partition='vendor_boot'\n[trustonic]\nallow_persistent_writes=true\n";
+        assert!(DeviceConfig::parse(base).unwrap().trustonic.unwrap().args.is_empty(), "empty args keep the researched default");
+        let named = format!("{base}args=['--P1','{TRUSTONIC_REGISTRY}']\n");
+        assert_eq!(DeviceConfig::parse(&named).unwrap().trustonic.unwrap().args.len(), 2);
+        assert!(DeviceConfig::parse(&format!("{base}args=['--sfs-reformat','{TRUSTONIC_REGISTRY}']\n")).is_err());
+        assert!(DeviceConfig::parse(&format!("{base}args=['--sfs-format=1','{TRUSTONIC_REGISTRY}']\n")).is_err());
+        assert!(DeviceConfig::parse(&format!("{base}args=['--P1','/tmp/elsewhere']\n")).is_err());
+        assert!(DeviceConfig::parse(&format!("{base}args=['']\n")).is_err());
+    }
+
+    #[test]
     fn vendor_boot_features_are_audited_per_device() {
         use RecoveryPartition::{Recovery, VendorBoot};
         use VendorBootFeature::*;
@@ -1327,6 +1354,10 @@ mod tests {
         let trustonic = cfg.trustonic.as_ref().expect("OP561F keeps the audited Store_1.tf store");
         assert!(trustonic.allow_persistent_writes);
         assert_eq!(trustonic.libraries, ["/system/lib64", "/vendor/lib64"]);
+        assert_eq!(trustonic.args.len(), 68, "the stock daemon arguments minus --sfs-reformat");
+        assert!(trustonic.args.iter().any(|a| a == TRUSTONIC_REGISTRY));
+        assert!(!trustonic.args.iter().any(|a| a.contains("sfs-reformat")));
+        assert_eq!(trustonic.args.iter().filter(|a| *a == "-r").count(), 33, "33 registry blobs");
         assert_eq!(cfg.haptics.as_ref().unwrap().backend, HapticsBackend::Aw8697Led);
         assert_eq!(cfg.backup.efs, ["nvram", "nvdata", "nvcfg", "protect1", "protect2", "persist"]);
         let wlan = cfg.wlan.as_ref().unwrap();

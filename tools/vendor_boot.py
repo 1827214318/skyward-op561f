@@ -488,8 +488,15 @@ def validate_port_config(config, diagnostic_init=False):
     if trustonic is not None:
         if not isinstance(trustonic, dict) or trustonic.get('allow_persistent_writes') is not True:
             raise FormatError('Trustonic requires explicit allow_persistent_writes = true')
-        if set(trustonic) - {'allow_persistent_writes', 'libraries'}:
+        if set(trustonic) - {'allow_persistent_writes', 'libraries', 'args'}:
             raise FormatError('unknown Trustonic configuration fields')
+        args = trustonic.get('args', [])
+        if not isinstance(args, list) or any(not isinstance(a, str) or not a for a in args):
+            raise FormatError('Trustonic args must be a list of non-empty strings')
+        if any(a == '--sfs-reformat' or a.startswith('--sfs-format') for a in args):
+            raise FormatError('Trustonic args must not reformat the secure store')
+        if args and '/mnt/vendor/persist/mcRegistry' not in args:
+            raise FormatError('Trustonic args must name the existing registry directory')
         if device['codename'] not in TRUSTONIC_AUDITED:
             raise FormatError('researched Trustonic startup is restricted to audited devices: '
                               + ', '.join(sorted(TRUSTONIC_AUDITED)))
