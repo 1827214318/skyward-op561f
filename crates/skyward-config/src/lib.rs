@@ -1257,4 +1257,25 @@ mod tests {
         let nezha = DeviceConfig::parse(include_str!("../../../devices/nezha.toml")).unwrap();
         assert!(nezha.services[0].uses(Path::new("/vendor")), "its shell and its libraries are the vendor partition's");
     }
+
+    #[test]
+    fn op561f_port_config_parses_with_the_evidence_read_from_that_phone() {
+        let cfg = DeviceConfig::parse(include_str!("../../../devices/OP561F.toml")).unwrap();
+        assert_eq!(cfg.device.codename, "OP561F");
+        assert_eq!(cfg.device.model, "PHV110");
+        assert_eq!(cfg.device.recovery_partition, RecoveryPartition::VendorBoot);
+        assert_eq!(cfg.device.binder_header, BinderHeader::Recovery);
+        assert!(!cfg.device.hidl_manager_root);
+        assert_eq!(cfg.display.density, 560);
+        assert_eq!(cfg.display.resume_mode, ResumeMode::PreferredThenFastest);
+        assert!(cfg.stock.is_none());
+        let trustonic = cfg.trustonic.as_ref().expect("OP561F keeps the audited Store_1.tf store");
+        assert!(trustonic.allow_persistent_writes);
+        assert_eq!(trustonic.libraries, ["/system/lib64", "/vendor/lib64"]);
+        assert_eq!(cfg.haptics.as_ref().unwrap().backend, HapticsBackend::Aw8697Led);
+        assert_eq!(cfg.backup.efs, ["nvram", "nvdata", "nvcfg", "protect1", "protect2", "persist"]);
+        let wlan = cfg.wlan.as_ref().unwrap();
+        assert_eq!(wlan.protocol, ServiceProtocol::Hidl);
+        assert_eq!(wlan.service, "android.hardware.wifi.supplicant@1.4::ISupplicant/default");
+    }
 }

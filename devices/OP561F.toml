@@ -1,0 +1,96 @@
+# Experimental Skyward port for OPPO PHV110 / OP561F; NOT a tested recovery release.
+# Base: PHV110_15.0.0.1800(CN01), Android 15, MediaTek MT6895 (k6895v1_64), A/B.
+# Every value below was read from this phone; nothing is copied from OP5911.
+[device]
+codename = "OP561F"
+brand = "OPPO"
+model = "PHV110"
+ab = true
+recovery_partition = "vendor_boot"
+# Stock recovery ramdisk system/lib64/libbinder.so carries the RECO build marker
+# (RECO present, SYST absent), so the default recovery Parcel header is correct.
+binder_header = "recovery"
+# skyward-config restricts hidl_manager_root to OP5911; keep it false here.
+hidl_manager_root = false
+auto_open_data = true
+soc = { hans = "天玑 8100", hant = "天璣 8100", en = "Dimensity 8100" }
+model_prop = "ro.product.name"
+os_version_prop = "ro.build.display.id"
+
+[display]
+# Physical 1240x2772, left autodetected. Density taken from `wm density` (560),
+# not from the stale ro.sf.lcd_density=480 in the vendor ramdisk prop.default.
+width = 0
+height = 0
+density = 560
+clock_offset_dp = 20
+
+[modules]
+# Stock first stage already ships modules.load.recovery and the whole panel set.
+# vendor_dlkm is a dynamic partition here (mounted /vendor_dlkm), not a by-name
+# entry, so it is listed by the name skyward-modules maps to /vendor_dlkm/lib/modules.
+sources = ["vendor_boot", "vendor_dlkm", "vendor"]
+load = []
+
+# Stock init already starts touchDaemon and the Oplus touch AIDL service.
+[partitions]
+mounted = []
+
+[backup]
+efs = ["nvram", "nvdata", "nvcfg", "protect1", "protect2", "persist"]
+# Never restore RPMB/TEE state; these are deliberately conservative exclusions.
+data_skipped = ["vendor/mcRegistry", "vendor/tee", "vendor/keymaster", "vendor/gatekeeper"]
+
+# Trustonic KeyMint. On this phone mcDriverDaemon runs with
+# `--P1 /mnt/vendor/persist/mcRegistry`, and that directory holds a
+# system-owned, writable Store_1.tf (7,175,168 bytes) plus failure_records.dat.
+# Uses the existing persistent secure store only: no --sfs-reformat, no store
+# creation/reset, no restart loop.
+[trustonic]
+allow_persistent_writes = true
+libraries = ["/system/lib64", "/vendor/lib64"]
+
+# MTK conninfra + connac2 power control; modules verified in /vendor/lib/modules.
+[wlan]
+protocol = "hidl"
+modules = ["wmt_chrdev_wifi_connac2", "wlan_drv_gen4m_6895"]
+# Register BT only AFTER the existing Wi-Fi calibration buffer reaches RAM.
+calibration_modules = ["bt_drv_6895"]
+interface = "wlan0"
+supplicant = "/vendor/bin/hw/wpa_supplicant"
+libraries = ["/system/lib64", "/vendor/lib64", "/vendor/lib64/hw"]
+service = "android.hardware.wifi.supplicant@1.4::ISupplicant/default"
+probe = "http://connectivitycheck.gstatic.com/generate_204"
+
+[wlan.bootstrap]
+modules = ["conninfra"]
+program = "/vendor/bin/conninfra_loader"
+ready_property = "vendor.connsys.driver.ready"
+ready_value = "yes"
+libraries = ["/system/lib64", "/vendor/lib64"]
+
+[wlan.power]
+path = "/dev/wmtWifi"
+on = "1"
+off = "0"
+
+# /data/vendor/nvramwifi is absent on this phone; a missing selector is normal,
+# so the WIFI file under nvdata/APCFG/APRDEB is used as-is.
+[wlan.nvram]
+partition = "nvdata"
+directory = "APCFG/APRDEB"
+file = "WIFI"
+selector = "/data/vendor/nvramwifi"
+device = "/dev/wmtWifi"
+
+# AW8697 at i2c 7-005a (name: aw8697_haptic, device_id 815); no input FF device.
+[haptics]
+backend = "aw8697_led"
+resonance = "/sys/class/leds/vibrator/f0"
+strength = { lightest = 0.25, strongest = 0.75 }
+
+[haptics.led]
+path = "/sys/class/leds/vibrator"
+click_ms = 18
+ticks_ms = 30
+max_gain = 128

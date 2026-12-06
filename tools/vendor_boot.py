@@ -421,6 +421,12 @@ def validate_arm64_elf(binary):
                 warning='Structural validation only; dynamic dependencies and device compatibility unverified')
 
 
+# Devices whose vendor_boot recovery context was audited for the researched
+# Trustonic startup: the daemon arguments, the registry directory and the
+# system-owned Store_1.tf were read from each phone, not assumed.
+TRUSTONIC_AUDITED = {'OP5911', 'OP561F'}
+
+
 DIAGNOSTIC_INIT_HASHES = {
     'system/etc/init/hw/init.rc': 'bbab24ec54bcecd64fbf0df7cb06c23561b3dd1e8302fb7d89a8f8343c73312c',
     'init.recovery.mt6895.rc': '4c1f9acf6e233ffb59f7cfd2b1c9b33bcfd6d0565ea0255a04bdc200b7e6a971',
@@ -484,8 +490,9 @@ def validate_port_config(config, diagnostic_init=False):
             raise FormatError('Trustonic requires explicit allow_persistent_writes = true')
         if set(trustonic) - {'allow_persistent_writes', 'libraries'}:
             raise FormatError('unknown Trustonic configuration fields')
-        if device['codename'] != 'OP5911':
-            raise FormatError('researched Trustonic startup is restricted to OP5911')
+        if device['codename'] not in TRUSTONIC_AUDITED:
+            raise FormatError('researched Trustonic startup is restricted to audited devices: '
+                              + ', '.join(sorted(TRUSTONIC_AUDITED)))
         if diagnostic_init:
             raise FormatError('Trustonic persistent-write mode conflicts with diagnostic init (persist read-only)')
         libraries = trustonic.get('libraries', [])
@@ -524,10 +531,15 @@ def patch_recovery(image, binary, config, font, mono, mono_license, lz4='lz4', a
         raise FormatError('expected exactly one stock prop.default path in recovery fragment')
     prop = property_paths[0]
     init_changes = diagnostic_init_patches(paths) if diagnostic_init else {}
-    if config_report['codename'] == 'OP5911':
-        name = 'system/etc/init/hw/init.rc'
-        if name not in paths or hashlib.sha256(paths[name].data).hexdigest() != DIAGNOSTIC_INIT_HASHES[name]:
-            raise FormatError('managed PGZ110 services require the audited stock init template')
+    # The managed-service edits are gated on the stock init template itself, not
+    # on a codename: any port whose init.rc is the audited template gets exactly
+    # these edits, and a different template is left untouched instead of patched
+    # by guesswork.
+    init_name = 'system/etc/init/hw/init.rc'
+    audited_init = (init_name in paths
+                    and hashlib.sha256(paths[init_name].data).hexdigest() == DIAGNOSTIC_INIT_HASHES[init_name])
+    if audited_init:
+        name = init_name
         text = init_changes.get(name, paths[name].data).decode('utf-8')
         # One owner per binder manager/HAL. Skyward discovers and starts the
         # installed system's HIDL manager after publishing its descriptions.
@@ -553,7 +565,7 @@ def patch_recovery(image, binary, config, font, mono, mono_license, lz4='lz4', a
             text = text.replace(interface, '', 1)
         init_changes[name] = text.encode('utf-8')
     mtp_status = 'Not installed: this device has no audited USB/init template'
-    if config_report['codename'] == 'OP5911':
+    if audited_init:
         # LoadBootScripts scans this directory after init/hw/init.rc. Adding
         # another explicit import would parse the file twice on stock init.
         mtp_path = 'system/etc/init/skyward-mtp.rc'
