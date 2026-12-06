@@ -1346,7 +1346,8 @@ mod tests {
         assert_eq!(cfg.device.codename, "OP561F");
         assert_eq!(cfg.device.model, "PHV110");
         assert_eq!(cfg.device.recovery_partition, RecoveryPartition::VendorBoot);
-        assert_eq!(cfg.device.binder_header, BinderHeader::Recovery);
+        assert_eq!(cfg.device.binder_header, BinderHeader::System, "stock Parcel::enforceInterface compares SYST, not the unrelated RECO string");
+        assert_eq!(cfg.partitions.mounted, ["persist"], "the existing registry must be mounted before Trustonic startup");
         assert!(!cfg.device.hidl_manager_root);
         assert_eq!(cfg.display.density, 560);
         assert_eq!(cfg.display.resume_mode, ResumeMode::PreferredThenFastest);

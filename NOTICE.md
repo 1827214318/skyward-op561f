@@ -8,9 +8,15 @@ Authors: kirklin and the upstream contributors. / 原作者：kirklin 及上游�
 
 Source baseline / 源码基线：`c5e09f6eb644e75e051b309f98d6745ccbc97d81`.
 
-This is an unofficial modified version for OnePlus Ace Racing Edition (PGZ110 / qqcandy); it is not an upstream or OnePlus release. Upstream copyright notices and Git history are retained. The unchanged root LICENSE contains GPLv3; Cargo workspace metadata specifies GPL-3.0-or-later. The port does not impose additional restrictions on the GPL-covered code.
+This is an unofficial modified version for OPPO PHV110 / OP561F, derived from the OnePlus Ace Racing Edition (PGZ110 / qqcandy) port; it is not an upstream or device-vendor release. Upstream copyright notices and inherited Git history are retained where present. The unchanged root LICENSE contains GPLv3; Cargo workspace metadata specifies GPL-3.0-or-later. The port does not impose additional restrictions on the GPL-covered code.
 
-这是面向一加 Ace 竞速版（PGZ110 / qqcandy）的非官方修改版，不是原作者或一加发布的版本。保留上游版权声明及 Git 历史。根 LICENSE 为未经改动的 GPLv3 正文，Cargo 工作区声明为 GPL-3.0-or-later；本适配不对 GPL 源码附加额外限制。
+这是面向 OPPO PHV110 / OP561F、派生自一加 Ace 竞速版（PGZ110 / qqcandy）适配的非官方修改版，不是原作者或设备厂商发布的版本。保留已有上游版权声明与继承的 Git 历史。根 LICENSE 为未经改动的 GPLv3 正文，Cargo 工作区声明为 GPL-3.0-or-later；本适配不对 GPL 源码附加额外限制。
+
+## OP561F source update / OP561F 源码更新 — 2026-12-06
+
+This repository continues the inherited PGZ110 port for OPPO PHV110 / OP561F. The pending OP561F device configuration and Binder fixes were reviewed against existing recovery logs and stock library disassembly: select the verified SYST Parcel header, mount existing persist storage before secure-service startup, and distinguish remote TF_STATUS_CODE replies from kernel errors. Added an OP561F status report and entry points in both READMEs. Binder/config host tests (72) and an Android-target compile check passed; no new image build, flashing or post-fix device validation is claimed. The older PGZ110 notices below remain as provenance for inherited code and tools.
+
+本仓库在既有 PGZ110 适配基础上继续 OPPO PHV110 / OP561F 移植。对照现存 Recovery 日志与原厂库反汇编审核并接续设备配置和 Binder 修复：选择经核对的 SYST Parcel 头，在安全服务启动前挂载既有 persist，区分远端 TF_STATUS_CODE 与内核错误。补充 OP561F 状态说明及中英文首页入口。Binder / 配置主机测试共 72 项及 Android 目标编译检查通过；未宣称本次已构建新镜像、刷写或完成修复后真机验证。下文保留的 PGZ110 声明记录既有代码与工具来源。
 
 ## Modification notice / 修改声明 — 2026-11-16
 

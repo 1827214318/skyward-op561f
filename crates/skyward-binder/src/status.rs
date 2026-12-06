@@ -2,7 +2,45 @@ use crate::parcel::{Parcel, Reader};
 use anyhow::{Context, Result};
 use std::fmt;
 
+/// A status_t returned by the remote Binder endpoint in a TF_STATUS_CODE
+/// reply. This is distinct from BR_ERROR/BR_FAILED_REPLY from the kernel and
+/// from the exception header of a successfully delivered AIDL reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TransactionStatus {
+    pub code: i32,
+}
+
+impl fmt::Display for TransactionStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = match self.code {
+            0 => "OK (unexpected status-only reply)",
+            -2 => "NAME_NOT_FOUND",
+            -22 => "BAD_VALUE",
+            -32 => "DEAD_OBJECT",
+            -74 => "UNKNOWN_TRANSACTION",
+            -2147483647 => "BAD_TYPE",
+            -2147483646 => "FAILED_TRANSACTION",
+            _ => "status_t",
+        };
+        write!(f, "remote Binder endpoint returned {name} ({}, {:#010x}) via TF_STATUS_CODE", self.code, self.code as u32)
+    }
+}
+
+impl std::error::Error for TransactionStatus {}
+
+/// A status-only Binder reply contains exactly one status_t, not an AIDL
+/// exception parcel. Keep the value typed so callers can diagnose it without
+/// matching a misleading driver-error string.
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn transaction_error(data: &[u8]) -> anyhow::Error {
+    match <[u8; 4]>::try_from(data) {
+        Ok(raw) => TransactionStatus { code: i32::from_ne_bytes(raw) }.into(),
+        Err(_) => anyhow::anyhow!("invalid TF_STATUS_CODE reply: {} bytes, expected one 4-byte status_t", data.len()),
+    }
+}
+
 const NONE: i32 = 0;
+
 const SECURITY: i32 = -1;
 const BAD_PARCELABLE: i32 = -2;
 const ILLEGAL_ARGUMENT: i32 = -3;
@@ -40,7 +78,7 @@ fn name(exception: i32) -> &'static str {
         NULL_POINTER => "an argument that was missing",
         ILLEGAL_STATE => "a state it was not ready for",
         UNSUPPORTED_OPERATION => "something it does not do",
-        TRANSACTION_FAILED => "a failure in the driver",
+        TRANSACTION_FAILED => "a Binder transaction failure",
         _ => "a failure",
     }
 }
@@ -159,6 +197,31 @@ mod tests {
         p.i32(0);
         p.i32(code);
         p.bytes().to_vec()
+    }
+
+    #[test]
+    fn a_remote_bad_type_status_keeps_its_identity_and_is_not_a_driver_failure() {
+        let error = transaction_error(&(-2147483647i32).to_ne_bytes()).context("IServiceManager.isDeclared");
+        assert_eq!(error.downcast_ref::<TransactionStatus>(), Some(&TransactionStatus { code: -2147483647 }));
+        assert_eq!(refused_with(&error), None, "not an AIDL service-specific exception");
+        let message = format!("{error:#}");
+        assert!(message.contains("BAD_TYPE (-2147483647, 0x80000001)"), "{message}");
+        assert!(message.contains("remote Binder endpoint") && message.contains("TF_STATUS_CODE"), "{message}");
+        assert!(!message.contains("failed in the driver"), "{message}");
+    }
+
+    #[test]
+    fn status_only_replies_distinguish_unknown_method_and_dead_endpoint() {
+        for (code, name) in [(-74i32, "UNKNOWN_TRANSACTION"), (-32, "DEAD_OBJECT"), (-2147483646, "FAILED_TRANSACTION")] {
+            let error = transaction_error(&code.to_ne_bytes());
+            assert_eq!(error.downcast_ref::<TransactionStatus>().unwrap().code, code);
+            assert!(error.to_string().contains(name), "{error}");
+        }
+        for bytes in [&[][..], &[0u8; 3][..], &[0u8; 8][..]] {
+            let error = transaction_error(bytes);
+            assert!(error.downcast_ref::<TransactionStatus>().is_none(), "malformed payload has no status_t");
+            assert!(error.to_string().contains("expected one 4-byte status_t"));
+        }
     }
 
     #[test]

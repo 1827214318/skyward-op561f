@@ -1,6 +1,12 @@
 ![Skyward](assets/hero.jpg)
 
-# 一加 Ace 竞速版 Skyward · qqcandy
+# OPPO PHV110 / OP561F Skyward 实验移植
+
+本仓库当前目标为 **OPPO PHV110 / OP561F**。设备树入口：[devices/OP561F.toml](devices/OP561F.toml)；日志结论、Binder 修复、验证结果及待解决问题见 [OP561F 移植状态](OP561F.md)。截至 2026-12-06，旧版本日志确认 UI 与 MTP session 已运行，数据解密和 Wi-Fi 尚未成功；本次源码修复尚未真机复测。
+
+以下保留派生来源的 **PGZ110 / OP5911** 文档，其机型、OTA、donor 和打包示例不能直接用于 PHV110。
+
+## 派生来源：一加 Ace 竞速版 Skyward · qqcandy
 
 [English](README.md) | 简体中文
 

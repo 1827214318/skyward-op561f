@@ -1,8 +1,9 @@
 use anyhow::{bail, Context, Result};
 
-/// The mark libbinder writes into every call header. Both ends have to agree
-/// on it: it tells apart the copies of libbinder a phone carries, and the one
-/// the recovery's own programs are built from is the recovery copy.
+/// The mark libbinder writes into every AIDL call header. The receiver's
+/// libbinder build decides which mark it accepts; running inside Recovery
+/// does not by itself prove that its service manager accepts RECO rather
+/// than SYST. Select the verified ABI before starting Binder clients.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Header { Recovery, System }
 
@@ -24,7 +25,7 @@ fn configure_at(cell: &std::sync::OnceLock<Header>, header: Header) -> Result<()
 /// configuration is harmless; switching a live process's libbinder ABI is not.
 pub fn configure_header(header: Header) -> Result<()> { configure_at(&CONFIGURED_HEADER, header) }
 
-fn selected_header() -> Header { CONFIGURED_HEADER.get().copied().unwrap_or(Header::Recovery) }
+pub(crate) fn selected_header() -> Header { CONFIGURED_HEADER.get().copied().unwrap_or(Header::Recovery) }
 
 /// Strict mode gathers violations rather than acting on them; a caller with
 /// no policy of its own still sets that bit.

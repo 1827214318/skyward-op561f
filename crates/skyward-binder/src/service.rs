@@ -151,9 +151,15 @@ pub fn declared(binder: &crate::driver::Binder, name: &str) -> Result<bool> {
     let directory = binder.directory()?;
     let mut call = Parcel::call(DIRECTORY);
     call.string(name);
-    let reply = directory.transact(methods()?.is_declared, &call).with_context(|| format!("ask whether {name} is described"))?;
+    let methods = methods()?;
+    let code = methods.is_declared;
+    let context = format!(
+        "ask whether {name} is described (IServiceManager.isDeclared transaction {code}, ro.build.version.sdk={:?}, Parcel header {:?})",
+        skyward_sys::prop(SDK), crate::parcel::selected_header(),
+    );
+    let reply = directory.transact(code, &call).with_context(|| context.clone())?;
     let mut read = reply.read();
-    status::ok(&mut read).with_context(|| format!("ask whether {name} is described"))?;
+    status::ok(&mut read).with_context(|| context.clone())?;
     read.bool().with_context(|| format!("read whether {name} is described"))
 }
 
@@ -167,7 +173,8 @@ mod tests {
     /// the first and the second of them.
     #[test]
     fn the_directory_of_android_16_numbers_its_methods_two_and_four_further_on() {
-        assert_eq!(methods_of(33), Methods { check_service: 2, add_service: 3, list_services: 4, is_declared: 7 }, "the 13 Ultra's recovery");
+        assert_eq!(methods_of(31), Methods { check_service: 2, add_service: 3, list_services: 4, is_declared: 7 }, "Android 12 stock Recovery: BpServiceManager::isDeclared transacts code 7");
+        assert_eq!(methods_of(33), methods_of(31), "the 13 Ultra's recovery");
         assert_eq!(methods_of(35), methods_of(33));
         assert_eq!(methods_of(36), Methods { check_service: 3, add_service: 5, list_services: 6, is_declared: 9 }, "the 17 Ultra's recovery");
         assert_eq!(methods_of(37), methods_of(36));

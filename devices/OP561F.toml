@@ -7,9 +7,10 @@ brand = "OPPO"
 model = "PHV110"
 ab = true
 recovery_partition = "vendor_boot"
-# Stock recovery ramdisk system/lib64/libbinder.so carries the RECO build marker
-# (RECO present, SYST absent), so the default recovery Parcel header is correct.
-binder_header = "recovery"
+# The stock c343e51d... vendor_boot libbinder's Parcel::enforceInterface at
+# 0x5333c..0x53398 compares 0x53595354 (SYST); servicemanager dynamically
+# links that library. Searching for a RECO string does not identify its ABI.
+binder_header = "system"
 # skyward-config restricts hidl_manager_root to OP5911; keep it false here.
 hidl_manager_root = false
 auto_open_data = true
@@ -32,9 +33,10 @@ clock_offset_dp = 20
 sources = ["vendor_boot", "vendor_dlkm", "vendor"]
 load = []
 
-# Stock init already starts touchDaemon and the Oplus touch AIDL service.
+# Trustonic startup requires the existing persist mount before validating its
+# registry. Use the installed fstab; mounting here never formats or repairs it.
 [partitions]
-mounted = []
+mounted = ["persist"]
 
 [backup]
 efs = ["nvram", "nvdata", "nvcfg", "protect1", "protect2", "persist"]
@@ -53,8 +55,8 @@ libraries = ["/system/lib64", "/vendor/lib64"]
 # MTK conninfra + connac2 power control; modules verified in /vendor/lib/modules.
 # Stock mcDriverDaemon arguments from /vendor/etc/init/trustonic.rc, in the
 # same order, with --sfs-reformat dropped: this port never rebuilds the
-# secure store. The 33 registry blobs are what the daemon loads TAs from;
-# without them it never handshakes with /dev/mobicore.
+# secure store. Keep the 33 stock registry blob arguments; their presence
+# alone does not prove that the daemon connected or that decryption works.
 args = [
     "--P1",
     "/mnt/vendor/persist/mcRegistry",

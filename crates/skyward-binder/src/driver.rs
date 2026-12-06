@@ -165,7 +165,8 @@ impl Binder {
         let mut said = [0u8; SAID_BYTES];
         loop {
             let heard = self.exchange(&mut waiting, &mut said).context("send a call")?;
-            if let Some(reply) = self.take_in(&said[..heard], &mut waiting, true)? {
+            if let Some(reply) = self.take_in(&said[..heard], &mut waiting, true)
+                .with_context(|| format!("Binder transaction {code} to handle {handle}"))? {
                 // What is still waiting to be told is told now: nothing
                 // asks the driver on this thread again for certain.
                 if !waiting.words.is_empty() {
@@ -282,9 +283,17 @@ impl Binder {
                     let raw = part(&mut said, size_of::<TransactionData>())?;
                     let td: TransactionData = unsafe { std::ptr::read_unaligned(raw.as_ptr().cast()) };
                     if td.flags & TF_STATUS_CODE != 0 {
-                        let code = unsafe { std::ptr::read_unaligned(td.buffer as *const i32) };
-                        self.free(td.buffer)?;
-                        bail!("the call failed in the driver with error {code}");
+                        // This scalar came from the remote process, carried by
+                        // BR_REPLY. It is not a BR_ERROR from the kernel and
+                        // must not be read as an AIDL exception parcel.
+                        let error = if td.data_size == size_of::<i32>() as u64 && td.buffer != 0 {
+                            let status = unsafe { std::slice::from_raw_parts(td.buffer as *const u8, size_of::<i32>()) };
+                            crate::status::transaction_error(status)
+                        } else {
+                            anyhow::anyhow!("invalid TF_STATUS_CODE reply: {} bytes, null buffer {}, expected one 4-byte status_t", td.data_size, td.buffer == 0)
+                        };
+                        if td.buffer != 0 { self.free(td.buffer)?; }
+                        return Err(error);
                     }
                     let data = unsafe { std::slice::from_raw_parts(td.buffer as *const u8, td.data_size as usize) };
                     return Ok(Some(Reply { binder: self, buffer: td.buffer, data }));

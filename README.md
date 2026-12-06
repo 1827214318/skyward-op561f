@@ -1,6 +1,12 @@
 ![Skyward](assets/hero.jpg)
 
-# Skyward for OnePlus Ace Racing Edition · qqcandy
+# Skyward experimental port for OPPO PHV110 / OP561F
+
+This repository now targets **OPPO PHV110 / OP561F**. Start with [devices/OP561F.toml](devices/OP561F.toml) and the [OP561F status report (Chinese)](OP561F.md), covering logs, Binder fixes, validation and remaining work. As of 2026-12-06, pre-fix logs show UI startup and an MTP session; data decryption and Wi-Fi remain unverified after the source fixes.
+
+The inherited **PGZ110 / OP5911** documentation below records the source port. Its OTA, donor and packaging examples must not be applied directly to PHV110.
+
+## Source port: OnePlus Ace Racing Edition · qqcandy
 
 English | [简体中文](README.zh-CN.md)
 
