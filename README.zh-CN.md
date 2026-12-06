@@ -2,7 +2,7 @@
 
 # OPPO PHV110 / OP561F Skyward 实验移植
 
-本仓库当前目标为 **OPPO PHV110 / OP561F**。设备树入口：[devices/OP561F.toml](devices/OP561F.toml)；日志结论、Binder 修复、验证结果及待解决问题见 [OP561F 移植状态](OP561F.md)；从源码再次构建见 [构建说明](docs/BUILD-PHV110.md)；Recovery 内置的 8 个官方全量包下载地址见 [PHV110 官方 OTA 清单](docs/PHV110-OTA.md)。截至 2026-12-06，该目录版已完成 Android arm64 完整构建、OTA 相关测试，并刷入 A 槽后回读一致；**启动、解密、Wi-Fi 与 OTA 安装仍未经真机验证**。
+本仓库当前目标为 **OPPO PHV110 / OP561F**。设备树入口：[devices/OP561F.toml](devices/OP561F.toml)；打包验证结果见 [验证记录](docs/BUILD-VERIFICATION-20261206.md)；从源码再次构建见 [构建说明](docs/BUILD-PHV110.md)；Recovery 内置的 8 个官方全量包下载地址见 [PHV110 官方 OTA 清单](docs/PHV110-OTA.md)。截至 2026-12-06，该目录版已完成 Android arm64 完整构建、OTA 相关测试，并刷入 A 槽后回读一致；**启动、解密、Wi-Fi 与 OTA 安装仍未经真机验证**。
 
 以下保留派生来源的 **PGZ110 / OP5911** 文档，其机型、OTA、donor 和打包示例不能直接用于 PHV110。
 

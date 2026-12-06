@@ -2,7 +2,7 @@
 
 # Skyward experimental port for OPPO PHV110 / OP561F
 
-This repository now targets **OPPO PHV110 / OP561F**. Start with [devices/OP561F.toml](devices/OP561F.toml), the [OP561F status report (Chinese)](OP561F.md), the [rebuild instructions](docs/BUILD-PHV110.md), and the [PHV110 official OTA list](docs/PHV110-OTA.md) embedded in the recovery. As of 2026-12-06 this catalogue build compiles for Android arm64, passes the OTA tests, and was written to slot A with a matching full readback; **boot, decryption, Wi-Fi and OTA installation remain unverified on the device**.
+This repository now targets **OPPO PHV110 / OP561F**. Start with [devices/OP561F.toml](devices/OP561F.toml), the [packaging verification record](docs/BUILD-VERIFICATION-20261206.md), the [rebuild instructions](docs/BUILD-PHV110.md), and the [PHV110 official OTA list](docs/PHV110-OTA.md) embedded in the recovery. As of 2026-12-06 this catalogue build compiles for Android arm64, passes the OTA tests, and was written to slot A with a matching full readback; **boot, decryption, Wi-Fi and OTA installation remain unverified on the device**.
 
 The inherited **PGZ110 / OP5911** documentation below records the source port. Its OTA, donor and packaging examples must not be applied directly to PHV110.
 

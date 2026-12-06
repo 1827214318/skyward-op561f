@@ -21,4 +21,6 @@
 
 源码目录：[ota_catalog.rs](../crates/skyward-ui/src/ota_catalog.rs)。机器可读核验记录：[PHV110-OTA.json](PHV110-OTA.json)。
 
+> 权威源：Recovery 实际读取的清单是 `crates/skyward-ui/src/ota_catalog.rs`。本页与 JSON 是某一时点的核验快照（字节数、MD5、分享来源、核验时间），**不驱动代码**；改动清单时以代码为准，本页随之更新。
+
 本次只增补下载目录，实际安装仍需 Recovery 原有的签名、机型及安装条件检查。
